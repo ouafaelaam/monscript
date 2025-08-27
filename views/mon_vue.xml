@@ -1,0 +1,1552 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================================= -->
+    <!-- VUES PRINCIPALES -->
+    <!-- ========================================================================= -->
+    
+    <!-- Vue formulaire principale avec interface moderne -->
+    <record id="view_sales_analytics_form" model="ir.ui.view">
+        <field name="name">sales.analytics.form</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <form string="Analyse des Ventes">
+                <!-- En-tête avec badges de statut -->
+                <header>
+                    <button name="action_load_data" type="object" string="🔄 Charger Données" 
+                            class="oe_highlight btn-primary" 
+                            confirm="Charger et traiter les données téléversées ?"/>
+                    <button name="action_generate_dashboard" type="object" string="📊 Générer Dashboard" 
+                            class="btn-success" 
+                            attrs="{'invisible': [('dashboard_data', '=', False)]}"/>
+                    <button name="action_run_predictions" type="object" string="🔮 Prédictions ML" 
+                            class="btn-info" 
+                            attrs="{'invisible': [('predictions_data', '=', False)]}"/>
+                    <button name="action_detect_anomalies" type="object" string="🚨 Détecter Anomalies" 
+                            class="btn-warning" 
+                            attrs="{'invisible': [('dashboard_data', '=', False)]}"/>
+                    <button name="action_run_rfm_analysis" type="object" string="👥 Analyse RFM" 
+                            class="btn-secondary" 
+                            attrs="{'invisible': [('rfm_data', '=', False)]}"/>
+                    <button name="action_seasonal_analysis" type="object" string="📅 Analyse Saisonnière" 
+                            class="btn-primary" 
+                            attrs="{'invisible': [('dashboard_data', '=', False)]}"/>
+                    <button name="action_export_data" type="object" string="💾 Exporter" 
+                            class="btn-light"/>
+                    <button name="action_reset_data" type="object" string="🗑️ Reset" 
+                            class="btn-danger" 
+                            confirm="Êtes-vous sûr de vouloir réinitialiser toutes les données ?"/>
+                    
+                    <!-- Badges de statut -->
+                    <div class="oe_title">
+                        <span class="badge badge-success" attrs="{'invisible': [('dashboard_data', '=', False)]}">
+                            📊 Dashboard Prêt
+                        </span>
+                        <span class="badge badge-info" attrs="{'invisible': [('predictions_data', '=', False)]}">
+                            🔮 ML Entraîné
+                        </span>
+                        <span class="badge badge-warning" attrs="{'invisible': [('anomaly_data', '=', False)]}">
+                            🚨 Anomalies Détectées
+                        </span>
+                        <span class="badge badge-primary" attrs="{'invisible': [('rfm_data', '=', False)]}">
+                            👥 RFM Calculé
+                        </span>
+                    </div>
+                </header>
+
+                <sheet>
+                    <!-- Titre principal avec design moderne -->
+                    <div class="oe_title mb-4">
+                        <h1 class="d-flex align-items-center">
+                            <i class="fa fa-line-chart fa-2x text-primary mr-3"></i>
+                            <field name="name" placeholder="Nom de l'analyse..." required="1" 
+                                   class="form-control-lg border-0 shadow-none"/>
+                        </h1>
+                    </div>
+
+                    <!-- Navigation par onglets -->
+                    <notebook>
+                        <!-- ONGLET 1: CONFIGURATION ET TÉLÉVERSEMENT -->
+                        <page string="📁 Configuration &amp; Données" name="config_data">
+                            <div class="row">
+                                <!-- Section téléversement des fichiers -->
+                                <div class="col-lg-6">
+                                    <div class="card border-primary mb-4">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="mb-0">
+                                                <i class="fa fa-upload mr-2"></i>
+                                                Téléversement des Données
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group>
+                                                <field name="separator" widget="radio" 
+                                                       options="{'horizontal': true}"
+                                                       help="Choisissez le séparateur utilisé dans vos fichiers CSV"/>
+                                            </group>
+                                            
+                                            <separator string="Fichiers de Données" class="mt-3"/>
+                                            
+                                            <group col="1" class="mt-2">
+                                                <div class="o_field_widget">
+                                                    <label for="sales_history_file" class="o_form_label">
+                                                        📄 Historique des Ventes
+                                                    </label>
+                                                    <field name="sales_history_file" widget="binary" 
+                                                           filename="sales_history_filename"
+                                                           help="Fichier CSV contenant l'historique complet des ventes"/>
+                                                    <field name="sales_history_filename" invisible="1"/>
+                                                </div>
+                                                
+                                                <div class="o_field_widget">
+                                                    <label for="daily_sales_file" class="o_form_label">
+                                                        📅 Ventes Quotidiennes
+                                                    </label>
+                                                    <field name="daily_sales_file" widget="binary" 
+                                                           filename="daily_sales_filename"
+                                                           help="Fichier CSV avec les données quotidiennes"/>
+                                                    <field name="daily_sales_filename" invisible="1"/>
+                                                </div>
+                                                
+                                                <div class="o_field_widget">
+                                                    <label for="customers_file" class="o_form_label">
+                                                        👤 Données Clients
+                                                    </label>
+                                                    <field name="customers_file" widget="binary" 
+                                                           filename="customers_filename"
+                                                           help="Fichier CSV contenant les informations clients"/>
+                                                    <field name="customers_filename" invisible="1"/>
+                                                </div>
+                                            </group>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Section filtres dynamiques -->
+                                <div class="col-lg-6">
+                                    <div class="card border-info mb-4">
+                                        <div class="card-header bg-info text-white">
+                                            <h5 class="mb-0">
+                                                <i class="fa fa-filter mr-2"></i>
+                                                Filtres Dynamiques
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group col="2">
+                                                <field name="filter_date_start" 
+                                                       help="Date de début pour l'analyse"/>
+                                                <field name="filter_date_end" 
+                                                       help="Date de fin pour l'analyse"/>
+                                                <field name="filter_region" 
+                                                       help="Filtrer par région géographique"/>
+                                                <field name="filter_category" 
+                                                       help="Filtrer par catégorie de produits"/>
+                                                <field name="filter_channel" 
+                                                       help="Filtrer by canal de distribution"/>
+                                            </group>
+                                        </div>
+                                    </div>
+
+                                    <!-- Navigation des pages -->
+                                    <div class="card border-secondary">
+                                        <div class="card-header bg-secondary text-white">
+                                            <h5 class="mb-0">
+                                                <i class="fa fa-compass mr-2"></i>
+                                                Navigation
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <field name="current_page" widget="radio" 
+                                                   options="{'horizontal': false}"
+                                                   help="Choisissez la section d'analyse à afficher"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 2: TABLEAU DE BORD BI -->
+                        <page string="📊 Tableau de Bord BI" name="dashboard" 
+                              attrs="{'invisible': [('current_page', '!=', 'dashboard')]}">
+                            
+                            <!-- KPIs principaux avec design card moderne -->
+                            <div class="row mb-4">
+                                <div class="col-md-2">
+                                    <div class="card bg-gradient-primary text-white">
+                                        <div class="card-body text-center">
+                                            <i class="fa fa-money fa-2x mb-2"></i>
+                                            <h4><field name="total_revenue" widget="monetary" readonly="1"/></h4>
+                                            <small>Chiffre d'Affaires</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card bg-gradient-success text-white">
+                                        <div class="card-body text-center">
+                                            <i class="fa fa-target fa-2x mb-2"></i>
+                                            <h4><field name="conversion_rate" readonly="1"/>%</h4>
+                                            <small>Taux de Conversion</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card bg-gradient-info text-white">
+                                        <div class="card-body text-center">
+                                            <i class="fa fa-line-chart fa-2x mb-2"></i>
+                                            <h4><field name="margin_rate" readonly="1"/>%</h4>
+                                            <small>Marge Moyenne</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card bg-gradient-warning text-white">
+                                        <div class="card-body text-center">
+                                            <i class="fa fa-users fa-2x mb-2"></i>
+                                            <h4><field name="active_customers" readonly="1"/></h4>
+                                            <small>Clients Actifs</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card bg-gradient-dark text-white">
+                                        <div class="card-body text-center">
+                                            <i class="fa fa-calendar fa-2x mb-2"></i>
+                                            <h4><field name="avg_daily_revenue" widget="monetary" readonly="1"/></h4>
+                                            <small>CA Quotidien Moyen</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Graphiques principaux -->
+                            <div class="row">
+                                <div class="col-lg-8">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">📈 Évolution du Chiffre d'Affaires</h5>
+                                        </div>
+                                        <div class="card-body" style="min-height: 400px;">
+                                            <field name="evolution_chart" widget="html" 
+                                                   attrs="{'invisible': [('evolution_chart', '=', False)]}"/>
+                                            <div class="text-center text-muted" 
+                                                 attrs="{'invisible': [('evolution_chart', '!=', False)]}">
+                                                <i class="fa fa-chart-line fa-3x mb-3"></i>
+                                                <p>Générez le dashboard pour voir le graphique d'évolution</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">🏆 Produits Phares</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <field name="products_chart" widget="html" 
+                                                   attrs="{'invisible': [('products_chart', '=', False)]}"/>
+                                            <div class="text-center text-muted" 
+                                                 attrs="{'invisible': [('products_chart', '!=', False)]}">
+                                                <i class="fa fa-trophy fa-2x mb-2"></i>
+                                                <p>Top produits disponible après génération</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Graphiques secondaires -->
+                            <div class="row mt-4">
+                                <div class="col-lg-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">📱 Répartition par Canal</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <field name="channels_chart" widget="html" 
+                                                   attrs="{'invisible': [('channels_chart', '=', False)]}"/>
+                                            <div class="text-center text-muted" 
+                                                 attrs="{'invisible': [('channels_chart', '!=', False)]}">
+                                                <i class="fa fa-pie-chart fa-2x mb-2"></i>
+                                                <p>Répartition des canaux</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">📅 Performance Mensuelle</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <field name="monthly_chart" widget="html" 
+                                                   attrs="{'invisible': [('monthly_chart', '=', False)]}"/>
+                                            <div class="text-center text-muted" 
+                                                 attrs="{'invisible': [('monthly_chart', '!=', False)]}">
+                                                <i class="fa fa-bar-chart fa-2x mb-2"></i>
+                                                <p>Évolution mensuelle</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section alertes intelligentes -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="card border-warning">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h5 class="mb-0">
+                                                <i class="fa fa-exclamation-triangle mr-2"></i>
+                                                Alertes Intelligentes
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-4">
+                                                    <div class="alert alert-info">
+                                                        <strong>📊 Performance:</strong>
+                                                        <p class="mb-0">Analyse automatique des tendances récentes</p>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="alert alert-success">
+                                                        <strong>🎄 Saisonnalité:</strong>
+                                                        <p class="mb-0">Détection des pics saisonniers</p>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="alert alert-warning">
+                                                        <strong>⚠️ Anomalies:</strong>
+                                                        <p class="mb-0">Surveillance des patterns atypiques</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 3: PRÉDICTIONS ML -->
+                        <page string="🔮 Prédictions CA" name="predictions" 
+                              attrs="{'invisible': [('current_page', '!=', 'predictions')]}">
+                            
+                            <div class="alert alert-info">
+                                <h5><i class="fa fa-info-circle mr-2"></i>Modèles Machine Learning</h5>
+                                <p class="mb-0">Utilisez plusieurs algorithmes ML pour prédire les ventes futures avec une haute précision.</p>
+                            </div>
+
+                            <!-- Sélection et configuration des modèles -->
+                            <div class="row mb-4">
+                                <div class="col-lg-8">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">🤖 Configuration des Modèles</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group col="3">
+                                                <field name="training_window" 
+                                                       help="Nombre de mois d'historique pour l'entraînement"/>
+                                                <field name="cv_folds" 
+                                                       help="Nombre de plis pour la validation croisée"/>
+                                                <field name="min_r2_threshold" 
+                                                       help="R² minimum requis pour valider un modèle"/>
+                                            </group>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <div class="card border-success">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0">📈 Modèles Disponibles</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li><i class="fa fa-check text-success"></i> Régression Linéaire</li>
+                                                <li><i class="fa fa-check text-success"></i> Ridge &amp; Lasso</li>
+                                                <li><i class="fa fa-check text-success"></i> Random Forest</li>
+                                                <li><i class="fa fa-check text-success"></i> Gradient Boosting</li>
+                                                <li><i class="fa fa-check text-success"></i> SVR</li>
+                                                <li><i class="fa fa-check text-success"></i> XGBoost</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Résultats des prédictions -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">📊 Résultats des Prédictions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <field name="predictions_data" widget="ace" 
+                                           mode="json" readonly="1"
+                                           attrs="{'invisible': [('predictions_data', '=', False)]}"/>
+                                    <div class="text-center text-muted py-5" 
+                                         attrs="{'invisible': [('predictions_data', '!=', False)]}">
+                                        <i class="fa fa-robot fa-4x mb-3"></i>
+                                        <h4>Prédictions ML</h4>
+                                        <p>Cliquez sur "🔮 Prédictions ML" pour entraîner les modèles et générer les prédictions futures.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 4: DÉTECTION D'ANOMALIES -->
+                        <page string="🚨 Détection Anomalies" name="anomalies" 
+                              attrs="{'invisible': [('current_page', '!=', 'anomalies')]}">
+                            
+                            <div class="alert alert-warning">
+                                <h5><i class="fa fa-exclamation-triangle mr-2"></i>Détection d'Anomalies Avancée</h5>
+                                <p class="mb-0">Identifiez automatiquement les patterns atypiques dans vos données de vente.</p>
+                            </div>
+
+                            <!-- Configuration de la détection -->
+                            <div class="row mb-4">
+                                <div class="col-lg-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">🔍 Configuration</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group col="2">
+                                                <field name="contamination" 
+                                                       help="Proportion attendue d'anomalies (0.01-0.20)"/>
+                                                <field name="sensitivity" 
+                                                       help="Sensibilité de détection (1-10)"/>
+                                                <field name="multi_algorithm" 
+                                                       help="Utiliser plusieurs algorithmes pour plus de robustesse"/>
+                                            </group>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card border-info">
+                                        <div class="card-header bg-info text-white">
+                                            <h6 class="mb-0">🛠️ Algorithmes</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li><i class="fa fa-check text-info"></i> Isolation Forest</li>
+                                                <li><i class="fa fa-check text-info"></i> One-Class SVM</li>
+                                                <li><i class="fa fa-check text-info"></i> DBSCAN Clustering</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Résultats de détection -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">📊 Résultats de Détection</h5>
+                                </div>
+                                <div class="card-body">
+                                    <field name="anomaly_data" widget="ace" 
+                                           mode="json" readonly="1"
+                                           attrs="{'invisible': [('anomaly_data', '=', False)]}"/>
+                                    <div class="text-center text-muted py-5" 
+                                         attrs="{'invisible': [('anomaly_data', '!=', False)]}">
+                                        <i class="fa fa-search fa-4x mb-3"></i>
+                                        <h4>Détection d'Anomalies</h4>
+                                        <p>Cliquez sur "🚨 Détecter Anomalies" pour analyser les patterns atypiques dans vos données.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 5: SEGMENTATION RFM -->
+                        <page string="👥 Segmentation RFM" name="rfm" 
+                              attrs="{'invisible': [('current_page', '!=', 'rfm')]}">
+                            
+                            <div class="alert alert-primary">
+                                <h5><i class="fa fa-users mr-2"></i>Analyse RFM Avancée</h5>
+                                <p class="mb-0">Segmentez vos clients selon leur Récence, Fréquence et Montant d'achat pour personnaliser votre approche.</p>
+                            </div>
+
+                            <!-- Configuration RFM -->
+                            <div class="row mb-4">
+                                <div class="col-lg-8">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">⚖️ Pondération des Scores</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group col="3">
+                                                <field name="recency_weight" 
+                                                       help="Poids accordé à la récence (dernière commande)"/>
+                                                <field name="frequency_weight" 
+                                                       help="Poids accordé à la fréquence (nombre de commandes)"/>
+                                                <field name="monetary_weight" 
+                                                       help="Poids accordé au montant (valeur client)"/>
+                                            </group>
+                                            <div class="alert alert-info mt-3">
+                                                <small><i class="fa fa-info-circle mr-1"></i>
+                                                La somme des trois poids doit égaler 1.0</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <div class="card border-primary">
+                                        <div class="card-header bg-primary text-white">
+                                            <h6 class="mb-0">🎯 Segments Types</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li><i class="fa fa-trophy text-warning"></i> Champions</li>
+                                                <li><i class="fa fa-gem text-info"></i> Clients Fidèles</li>
+                                                <li><i class="fa fa-seedling text-success"></i> Clients Potentiels</li>
+                                                <li><i class="fa fa-moon text-secondary"></i> Clients Dormants</li>
+                                                <li><i class="fa fa-exclamation text-danger"></i> Clients à Risque</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Résultats RFM -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">📊 Résultats de Segmentation</h5>
+                                </div>
+                                <div class="card-body">
+                                    <field name="rfm_data" widget="ace" 
+                                           mode="json" readonly="1"
+                                           attrs="{'invisible': [('rfm_data', '=', False)]}"/>
+                                    <div class="text-center text-muted py-5" 
+                                         attrs="{'invisible': [('rfm_data', '!=', False)]}">
+                                        <i class="fa fa-users fa-4x mb-3"></i>
+                                        <h4>Segmentation RFM</h4>
+                                        <p>Cliquez sur "👥 Analyse RFM" pour segmenter vos clients selon leurs comportements d'achat.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 6: ANALYSE SAISONNIÈRE -->
+                        <page string="📅 Analyse Saisonnière" name="seasonal" 
+                              attrs="{'invisible': [('current_page', '!=', 'seasonal')]}">
+                            
+                            <div class="alert alert-success">
+                                <h5><i class="fa fa-calendar mr-2"></i>Analyse Saisonnière Complète</h5>
+                                <p class="mb-0">Découvrez les patterns saisonniers, hebdomadaires et les tendances dans vos ventes.</p>
+                            </div>
+
+                            <!-- Informations sur l'analyse -->
+                            <div class="row mb-4">
+                                <div class="col-lg-6">
+                                    <div class="card border-success">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0">📈 Décomposition Temporelle</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li><i class="fa fa-check text-success"></i> Tendance générale</li>
+                                                <li><i class="fa fa-check text-success"></i> Composante saisonnière</li>
+                                                <li><i class="fa fa-check text-success"></i> Patterns hebdomadaires</li>
+                                                <li><i class="fa fa-check text-success"></i> Résidus et anomalies</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card border-info">
+                                        <div class="card-header bg-info text-white">
+                                            <h6 class="mb-0">🎯 Applications</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li><i class="fa fa-arrow-right text-info"></i> Planification des stocks</li>
+                                                <li><i class="fa fa-arrow-right text-info"></i> Optimisation marketing</li>
+                                                <li><i class="fa fa-arrow-right text-info"></i> Gestion des équipes</li>
+                                                <li><i class="fa fa-arrow-right text-info"></i> Prévisions budgétaires</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Résultats saisonniers -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">📊 Analyse Saisonnière</h5>
+                                </div>
+                                <div class="card-body">
+                                    <field name="seasonal_data" widget="ace" 
+                                           mode="json" readonly="1"
+                                           attrs="{'invisible': [('seasonal_data', '=', False)]}"/>
+                                    <div class="text-center text-muted py-5" 
+                                         attrs="{'invisible': [('seasonal_data', '!=', False)]}">
+                                        <i class="fa fa-calendar-alt fa-4x mb-3"></i>
+                                        <h4>Analyse Saisonnière</h4>
+                                        <p>Cliquez sur "📅 Analyse Saisonnière" pour décomposer vos données temporelles.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- ONGLET 7: PARAMÈTRES AVANCÉS -->
+                        <page string="⚙️ Paramètres Avancés" name="settings" 
+                              attrs="{'invisible': [('current_page', '!=', 'settings')]}">
+                            
+                            <div class="alert alert-secondary">
+                                <h5><i class="fa fa-cogs mr-2"></i>Configuration Avancée</h5>
+                                <p class="mb-0">Personnalisez tous les aspects de l'analyse selon vos besoins spécifiques.</p>
+                            </div>
+
+                            <!-- Bouton de configuration rapide -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <button name="action_open_wizard_settings" type="object" 
+                                            string="🚀 Assistant de Configuration" 
+                                            class="btn btn-primary btn-lg"/>
+                                </div>
+                            </div>
+
+                            <!-- Paramètres visuels -->
+                            <div class="row">
+                                <div class="col-lg-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">🎨 Paramètres Visuels</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <group col="2">
+                                                <field name="color_theme" 
+                                                       help="Thème de couleurs pour les graphiques"/>
+                                                <field name="chart_height" 
+                                                       help="Hauteur par défaut des graphiques en pixels"/>
+                                                <field name="enable_animations" 
+                                                       help="Active les animations dans l'interface"/>
+                                                <field name="export_dpi" 
+                                                       help="Résolution pour l'export des graphiques"/>
+                                            </group>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">📊 Métriques Système</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <div class="text-center">
+                                                        <i class="fa fa-database fa-2x text-primary"></i>
+                                                        <h6 class="mt-2">Version App</h6>
+                                                        <small class="text-muted">2.0 Enhanced</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="text-center">
+                                                        <i class="fa fa-clock fa-2x text-success"></i>
+                                                        <h6 class="mt-2">Statut</h6>
+                                                        <small class="text-success">✅ Opérationnel</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <!-- Champs invisibles pour le stockage de données -->
+                <div invisible="1">
+                    <field name="active"/>
+                    <field name="dashboard_data"/>
+                    <field name="predictions_data"/>
+                    <field name="anomaly_data"/>
+                    <field name="rfm_data"/>
+                    <field name="seasonal_data"/>
+                    <field name="evolution_chart"/>
+                    <field name="products_chart"/>
+                    <field name="channels_chart"/>
+                    <field name="monthly_chart"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue liste/kanban -->
+    <record id="view_sales_analytics_tree" model="ir.ui.view">
+        <field name="name">sales.analytics.tree</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <tree string="Analyses des Ventes" decoration-success="total_revenue &gt; 0" 
+                  decoration-muted="active == False">
+                <field name="name"/>
+                <field name="current_page"/>
+                <field name="total_revenue" sum="Total Revenue"/>
+                <field name="conversion_rate" avg="Avg Conversion"/>
+                <field name="active_customers" sum="Total Customers"/>
+                <field name="create_date"/>
+                <field name="active" invisible="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Kanban avec cards modernes -->
+    <record id="view_sales_analytics_kanban" model="ir.ui.view">
+        <field name="name">sales.analytics.kanban</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="current_page" class="o_kanban_dashboard">
+                <field name="name"/>
+                <field name="current_page"/>
+                <field name="total_revenue"/>
+                <field name="conversion_rate"/>
+                <field name="active_customers"/>
+                <field name="create_date"/>
+                <field name="color" invisible="1"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_card oe_kanban_global_click" 
+                             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                            <div class="oe_kanban_content">
+                                <div class="o_kanban_record_top">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <field name="name"/>
+                                        </strong>
+                                    </div>
+                                    <div class="o_kanban_manage_button_section">
+                                        <a class="o_kanban_manage_toggle_button" href="#">
+                                            <i class="fa fa-ellipsis-v" role="img" aria-label="Manage" title="Manage"/>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_body">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <span class="fa fa-money"/> 
+                                            <t t-esc="record.total_revenue.value"/> DH
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="fa fa-users"/> 
+                                            <t t-esc="record.active_customers.value"/> clients
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-12">
+                                            <span class="fa fa-target"/> 
+                                            <t t-esc="record.conversion_rate.value"/>% conversion
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_bottom">
+                                    <div class="oe_kanban_bottom_left">
+                                        <span class="badge badge-light">
+                                            <t t-esc="record.current_page.value"/>
+                                        </span>
+                                    </div>
+                                    <div class="oe_kanban_bottom_right">
+                                        <span t-esc="record.create_date.value" t-options="{'widget': 'date'}"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Vue recherche avec filtres avancés -->
+    <record id="view_sales_analytics_search" model="ir.ui.view">
+        <field name="name">sales.analytics.search</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher Analyses">
+                <field name="name" string="Nom" filter_domain="[('name','ilike',self)]"/>
+                <field name="current_page"/>
+                <field name="create_date"/>
+                
+                <separator/>
+                <filter name="active" string="Actives" domain="[('active','=',True)]"/>
+                <filter name="inactive" string="Inactives" domain="[('active','=',False)]"/>
+                
+                <separator/>
+                <filter name="dashboard_ready" string="Dashboard Prêt" 
+                        domain="[('dashboard_data','!=',False)]"/>
+                <filter name="ml_trained" string="ML Entraîné" 
+                        domain="[('predictions_data','!=',False)]"/>
+                <filter name="anomalies_detected" string="Anomalies Détectées" 
+                        domain="[('anomaly_data','!=',False)]"/>
+                
+                <separator/>
+                <filter name="high_revenue" string="CA Élevé" 
+                        domain="[('total_revenue','>',100000)]"/>
+                <filter name="high_conversion" string="Bonne Conversion" 
+                        domain="[('conversion_rate','>',5)]"/>
+                
+                <group expand="0" string="Grouper par">
+                    <filter name="group_page" string="Page" context="{'group_by':'current_page'}"/>
+                    <filter name="group_date" string="Date Création" context="{'group_by':'create_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Vue graphique avec métriques -->
+    <record id="view_sales_analytics_graph" model="ir.ui.view">
+        <field name="name">sales.analytics.graph</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <graph string="Métriques d'Analyse" type="bar">
+                <field name="current_page" type="row"/>
+                <field name="total_revenue" type="measure"/>
+                <field name="active_customers" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Vue pivot pour analyses croisées -->
+    <record id="view_sales_analytics_pivot" model="ir.ui.view">
+        <field name="name">sales.analytics.pivot</field>
+        <field name="model">sales.analytics</field>
+        <field name="arch" type="xml">
+            <pivot string="Analyse Croisée">
+                <field name="current_page" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="total_revenue" type="measure"/>
+                <field name="conversion_rate" type="measure"/>
+                <field name="active_customers" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ========================================================================= -->
+    <!-- WIZARD DE CONFIGURATION -->
+    <!-- ========================================================================= -->
+
+    <record id="view_sales_analytics_config_wizard_form" model="ir.ui.view">
+        <field name="name">sales.analytics.config.wizard.form</field>
+        <field name="model">sales.analytics.config.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Configuration Avancée">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>⚙️ Assistant de Configuration Avancée</h1>
+                        <p class="text-muted">Personnalisez tous les paramètres de votre analyse</p>
+                    </div>
+
+                    <field name="analytics_id" invisible="1"/>
+
+                    <notebook>
+                        <!-- Configuration ML -->
+                        <page string="🤖 Machine Learning" name="ml_config">
+                            <group string="Paramètres d'Entraînement">
+                                <group col="2">
+                                    <field name="training_window" 
+                                           help="Nombre de mois d'historique utilisés pour l'entraînement"/>
+                                    <field name="cv_folds" 
+                                           help="Nombre de plis pour la validation croisée"/>
+                                    <field name="min_r2_threshold" 
+                                           help="R² minimum requis pour considérer un modèle acceptable"/>
+                                </group>
+                            </group>
+                            
+                            <group string="Détection d'Anomalies">
+                                <group col="2">
+                                    <field name="contamination" 
+                                           help="Proportion attendue d'anomalies dans les données"/>
+                                    <field name="sensitivity" 
+                                           help="Sensibilité de la détection (1-10)"/>
+                                    <field name="multi_algorithm" 
+                                           help="Utiliser plusieurs algorithmes pour plus de robustesse"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Configuration RFM -->
+                        <page string="👥 Segmentation RFM" name="rfm_config">
+                            <group string="Pondération des Scores RFM">
+                                <div class="alert alert-info">
+                                    <p><strong>Note:</strong> La somme des trois poids doit égaler 1.0</p>
+                                </div>
+                                <group col="3">
+                                    <field name="recency_weight" 
+                                           help="Poids accordé au score de récence"/>
+                                    <field name="frequency_weight" 
+                                           help="Poids accordé au score de fréquence"/>
+                                    <field name="monetary_weight" 
+                                           help="Poids accordé au score monétaire"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Configuration Visuelle -->
+                        <page string="🎨 Interface" name="visual_config">
+                            <group string="Paramètres Visuels">
+                                <group col="2">
+                                    <field name="color_theme" 
+                                           help="Thème de couleurs pour les graphiques"/>
+                                    <field name="chart_height" 
+                                           help="Hauteur par défaut des graphiques"/>
+                                    <field name="enable_animations" 
+                                           help="Active les animations dans l'interface"/>
+                                    <field name="export_dpi" 
+                                           help="Résolution pour l'export des graphiques"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                
+                <footer>
+                    <button name="action_apply_config" type="object" 
+                            string="✅ Appliquer Configuration" class="btn-primary"/>
+                    <button string="❌ Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ========================================================================= -->
+    <!-- ACTIONS ET MENUS -->
+    <!-- ========================================================================= -->
+
+    <!-- Action principale -->
+    <record id="action_sales_analytics" model="ir.actions.act_window">
+        <field name="name">📊 Analyse des Ventes</field>
+        <field name="res_model">sales.analytics</field>
+        <field name="view_mode">kanban,tree,form,graph,pivot</field>
+        <field name="view_id" ref="view_sales_analytics_kanban"/>
+        <field name="search_view_id" ref="view_sales_analytics_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre première analyse des ventes !
+            </p>
+            <p>
+                Utilisez notre outil d'analyse avancée pour:
+            </p>
+            <ul>
+                <li>📊 Générer des tableaux de bord interactifs</li>
+                <li>🔮 Faire des prédictions ML</li>
+                <li>🚨 Détecter les anomalies</li>
+                <li>👥 Segmenter vos clients (RFM)</li>
+                <li>📅 Analyser la saisonnalité</li>
+            </ul>
+        </field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Action pour le wizard de configuration -->
+    <record id="action_sales_analytics_config_wizard" model="ir.actions.act_window">
+        <field name="name">Configuration Avancée</field>
+        <field name="res_model">sales.analytics.config.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_sales_analytics_config_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Action pour les rapports -->
+    <record id="action_sales_analytics_report" model="ir.actions.act_window">
+        <field name="name">📈 Rapports d'Analyse</field>
+        <field name="res_model">sales.analytics.report</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">
+                Aucun rapport disponible
+            </p>
+            <p>
+                Les rapports apparaîtront ici une fois que vous aurez créé des analyses.
+            </p>
+        </field>
+    </record>
+
+    <!-- Action rapide Dashboard -->
+    <record id="action_sales_analytics_dashboard" model="ir.actions.act_window">
+        <field name="name">🚀 Nouveau Dashboard</field>
+        <field name="res_model">sales.analytics</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_sales_analytics_form"/>
+        <field name="target">current</field>
+        <field name="context">{'default_current_page': 'dashboard'}</field>
+    </record>
+
+    <!-- ========================================================================= -->
+    <!-- MENUS -->
+    <!-- ========================================================================= -->
+
+    <!-- Menu principal -->
+    <menuitem id="menu_sales_analytics_root" 
+              name="📊 Analyse des Ventes" 
+              sequence="10"/>
+
+    <!-- Sous-menus -->
+    <menuitem id="menu_sales_analytics_main" 
+              name="📈 Analyses" 
+              parent="menu_sales_analytics_root" 
+              action="action_sales_analytics" 
+              sequence="10"/>
+
+    <menuitem id="menu_sales_analytics_dashboard" 
+              name="🚀 Nouveau Dashboard" 
+              parent="menu_sales_analytics_root" 
+              action="action_sales_analytics_dashboard" 
+              sequence="20"/>
+
+    <menuitem id="menu_sales_analytics_reports" 
+              name="📊 Rapports" 
+              parent="menu_sales_analytics_root" 
+              action="action_sales_analytics_report" 
+              sequence="30"/>
+
+    <!-- Sous-menu Configuration -->
+    <menuitem id="menu_sales_analytics_config" 
+              name="⚙️ Configuration" 
+              parent="menu_sales_analytics_root" 
+              sequence="90"/>
+
+    <menuitem id="menu_sales_analytics_config_wizard" 
+              name="🛠️ Assistant Configuration" 
+              parent="menu_sales_analytics_config" 
+              action="action_sales_analytics_config_wizard" 
+              sequence="10"/>
+
+    <!-- ========================================================================= -->
+    <!-- DONNÉES DE DÉMONSTRATION -->
+    <!-- ========================================================================= -->
+
+    <record id="demo_sales_analytics_1" model="sales.analytics">
+        <field name="name">Analyse Q4 2024</field>
+        <field name="current_page">dashboard</field>
+        <field name="total_revenue">250000</field>
+        <field name="conversion_rate">6.8</field>
+        <field name="margin_rate">28.5</field>
+        <field name="active_customers">1250</field>
+        <field name="avg_daily_revenue">8200</field>
+        <field name="filter_date_start">2024-10-01</field>
+        <field name="filter_date_end">2024-12-31</field>
+    </record>
+
+    <record id="demo_sales_analytics_2" model="sales.analytics">
+        <field name="name">Prédictions 2025</field>
+        <field name="current_page">predictions</field>
+        <field name="total_revenue">180000</field>
+        <field name="conversion_rate">5.2</field>
+        <field name="margin_rate">22.1</field>
+        <field name="active_customers">980</field>
+        <field name="avg_daily_revenue">6900</field>
+        <field name="training_window">18</field>
+        <field name="min_r2_threshold">0.75</field>
+    </record>
+
+    <record id="demo_sales_analytics_3" model="sales.analytics">
+        <field name="name">Segmentation Clients</field>
+        <field name="current_page">rfm</field>
+        <field name="total_revenue">320000</field>
+        <field name="conversion_rate">7.9</field>
+        <field name="margin_rate">31.2</field>
+        <field name="active_customers">1680</field>
+        <field name="avg_daily_revenue">9400</field>
+        <field name="recency_weight">0.25</field>
+        <field name="frequency_weight">0.35</field>
+        <field name="monetary_weight">0.40</field>
+    </record>
+
+    <!-- ========================================================================= -->
+    <!-- STYLES CSS INTÉGRÉS -->
+    <!-- ========================================================================= -->
+
+    <template id="sales_analytics_assets" name="Sales Analytics Assets" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <style type="text/css">
+                /* Styles pour les cartes KPI */
+                .o_kanban_dashboard .oe_kanban_card {
+                    border-radius: 15px;
+                    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.25);
+                    backdrop-filter: blur(4px);
+                    border: 1px solid rgba(255, 255, 255, 0.18);
+                    transition: transform 0.3s ease;
+                }
+
+                .o_kanban_dashboard .oe_kanban_card:hover {
+                    transform: translateY(-5px);
+                    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.35);
+                }
+
+                /* Styles pour les en-têtes de cartes */
+                .card-header {
+                    border-radius: 15px 15px 0 0;
+                    font-weight: 600;
+                }
+
+                .card {
+                    border-radius: 15px;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                    border: none;
+                    transition: all 0.3s ease;
+                }
+
+                .card:hover {
+                    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+                    transform: translateY(-2px);
+                }
+
+                /* Styles pour les badges */
+                .badge {
+                    font-size: 0.9em;
+                    padding: 0.5em 1em;
+                    border-radius: 25px;
+                }
+
+                /* Styles pour les boutons */
+                .btn-primary {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    border: none;
+                    border-radius: 25px;
+                    padding: 10px 25px;
+                    font-weight: 600;
+                    transition: all 0.3s ease;
+                }
+
+                .btn-primary:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+                }
+
+                .btn-success {
+                    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+                    border: none;
+                    border-radius: 25px;
+                    padding: 10px 25px;
+                    font-weight: 600;
+                }
+
+                .btn-warning {
+                    background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+                    border: none;
+                    border-radius: 25px;
+                    padding: 10px 25px;
+                    font-weight: 600;
+                }
+
+                .btn-info {
+                    background: linear-gradient(135deg, #81ecec 0%, #74b9ff 100%);
+                    border: none;
+                    border-radius: 25px;
+                    padding: 10px 25px;
+                    font-weight: 600;
+                }
+
+                /* Styles pour les alertes */
+                .alert {
+                    border-radius: 12px;
+                    border: none;
+                    padding: 1.5rem;
+                    margin-bottom: 1.5rem;
+                }
+
+                .alert-info {
+                    background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+                    color: #0c5460;
+                }
+
+                .alert-success {
+                    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+                    color: #155724;
+                }
+
+                .alert-warning {
+                    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+                    color: #856404;
+                }
+
+                .alert-primary {
+                    background: linear-gradient(135deg, #cce7ff 0%, #b3d9ff 100%);
+                    color: #004085;
+                }
+
+                /* Styles pour les onglets */
+                .nav-tabs .nav-link {
+                    border-radius: 15px 15px 0 0;
+                    border: none;
+                    font-weight: 600;
+                    padding: 12px 20px;
+                    margin-right: 5px;
+                    transition: all 0.3s ease;
+                }
+
+                .nav-tabs .nav-link.active {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                }
+
+                .nav-tabs .nav-link:hover {
+                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                    transform: translateY(-2px);
+                }
+
+                /* Styles pour les graphiques */
+                .chart-container {
+                    background: white;
+                    border-radius: 15px;
+                    padding: 20px;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                    margin-bottom: 20px;
+                }
+
+                /* Animation pour les KPIs */
+                .animated-kpi {
+                    animation: pulse 2s infinite;
+                }
+
+                @keyframes pulse {
+                    0% { transform: scale(1); }
+                    50% { transform: scale(1.05); }
+                    100% { transform: scale(1); }
+                }
+
+                /* Styles pour le header */
+                .o_form_sheet_bg > .o_form_sheet > header {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    border-radius: 15px;
+                    margin-bottom: 20px;
+                    padding: 15px;
+                }
+
+                .o_form_sheet_bg > .o_form_sheet > header button {
+                    margin: 5px;
+                    border-radius: 20px;
+                    font-weight: 600;
+                }
+
+                /* Styles pour les champs de formulaire */
+                .o_field_widget input, .o_field_widget select {
+                    border-radius: 8px;
+                    border: 2px solid #e9ecef;
+                    transition: all 0.3s ease;
+                }
+
+                .o_field_widget input:focus, .o_field_widget select:focus {
+                    border-color: #667eea;
+                    box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+                }
+
+                /* Responsive design */
+                @media (max-width: 768px) {
+                    .card {
+                        margin-bottom: 15px;
+                    }
+                    
+                    .btn {
+                        width: 100%;
+                        margin-bottom: 10px;
+                    }
+                    
+                    .row .col-md-2 {
+                        margin-bottom: 15px;
+                    }
+                }
+
+                /* Dark mode support */
+                @media (prefers-color-scheme: dark) {
+                    .card {
+                        background-color: #2c3e50;
+                        color: white;
+                    }
+                    
+                    .alert {
+                        background-color: #34495e;
+                        color: #ecf0f1;
+                    }
+                }
+
+                /* Styles pour les icônes Font Awesome */
+                .fa {
+                    margin-right: 8px;
+                }
+
+                .text-primary { color: #667eea !important; }
+                .text-success { color: #74b9ff !important; }
+                .text-warning { color: #fdcb6e !important; }
+                .text-info { color: #81ecec !important; }
+                .text-danger { color: #e17055 !important; }
+
+                /* Styles pour le breadcrumb */
+                .breadcrumb {
+                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                    border-radius: 25px;
+                    padding: 12px 20px;
+                }
+
+                /* Styles pour les tooltips */
+                .tooltip {
+                    font-size: 0.9rem;
+                }
+
+                /* Styles pour les modals */
+                .modal-content {
+                    border-radius: 15px;
+                    border: none;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+                }
+
+                .modal-header {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    border-radius: 15px 15px 0 0;
+                }
+
+                /* Styles pour les listes */
+                .list-unstyled li {
+                    padding: 5px 0;
+                    border-bottom: 1px solid #e9ecef;
+                }
+
+                .list-unstyled li:last-child {
+                    border-bottom: none;
+                }
+
+                /* Styles pour les progressbar */
+                .progress {
+                    height: 10px;
+                    border-radius: 20px;
+                    background-color: #e9ecef;
+                }
+
+                .progress-bar {
+                    border-radius: 20px;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                }
+            </style>
+        </xpath>
+    </template>
+
+    <!-- ========================================================================= -->
+    <!-- SCRIPTS JAVASCRIPT POUR INTERACTIVITÉ -->
+    <!-- ========================================================================= -->
+
+    <template id="sales_analytics_js" name="Sales Analytics JS" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <script type="text/javascript">
+                odoo.define('sales_analytics.dashboard', function (require) {
+                    "use strict";
+
+                    var core = require('web.core');
+                    var FormController = require('web.FormController');
+                    var FormView = require('web.FormView');
+                    var viewRegistry = require('web.view_registry');
+
+                    var QWeb = core.qweb;
+
+                    // Extension du contrôleur de formulaire pour les analyses
+                    var SalesAnalyticsFormController = FormController.extend({
+                        init: function () {
+                            this._super.apply(this, arguments);
+                            this.dashboard_data = {};
+                        },
+
+                        start: function () {
+                            var self = this;
+                            return this._super.apply(this, arguments).then(function () {
+                                self._setupDashboardInteractions();
+                            });
+                        },
+
+                        _setupDashboardInteractions: function () {
+                            var self = this;
+                            
+                            // Animation des KPIs
+                            this.$('.animated-kpi').each(function() {
+                                $(this).addClass('pulse');
+                            });
+
+                            // Gestion des clics sur les cartes KPI
+                            this.$('.card').on('click', function() {
+                                $(this).addClass('animated-kpi');
+                                setTimeout(function() {
+                                    $(this).removeClass('animated-kpi');
+                                }.bind(this), 2000);
+                            });
+
+                            // Tooltips interactifs
+                            this.$('[data-toggle="tooltip"]').tooltip();
+
+                            // Refresh automatique des données
+                            if (this.model === 'sales.analytics') {
+                                setInterval(function() {
+                                    self._refreshDashboardData();
+                                }, 60000); // Refresh chaque minute
+                            }
+                        },
+
+                        _refreshDashboardData: function () {
+                            // Logique de refresh des données
+                            if (this.renderer.state.data.dashboard_data) {
+                                this._rpc({
+                                    model: 'sales.analytics',
+                                    method: 'action_generate_dashboard',
+                                    args: [this.renderer.state.data.id],
+                                }).then(function(result) {
+                                    // Mise à jour silencieuse
+                                });
+                            }
+                        },
+
+                        // Override pour gérer les actions personnalisées
+                        _executeButtonClick: function (record, attrs) {
+                            var self = this;
+                            
+                            // Actions spéciales avec feedback visuel
+                            if (attrs.name === 'action_load_data') {
+                                this._showLoadingSpinner('Chargement des données...');
+                            } else if (attrs.name === 'action_generate_dashboard') {
+                                this._showLoadingSpinner('Génération du dashboard...');
+                            } else if (attrs.name === 'action_run_predictions') {
+                                this._showLoadingSpinner('Entraînement des modèles ML...');
+                            }
+
+                            return this._super.apply(this, arguments).then(function(result) {
+                                self._hideLoadingSpinner();
+                                return result;
+                            });
+                        },
+
+                        _showLoadingSpinner: function (message) {
+                            var $spinner = $('<div class="o_loading">' +
+                                '<div class="text-center">' +
+                                '<i class="fa fa-spinner fa-spin fa-3x text-primary"></i>' +
+                                '<p class="mt-3">' + message + '</p>' +
+                                '</div>' +
+                                '</div>');
+                            
+                            this.$el.append($spinner);
+                        },
+
+                        _hideLoadingSpinner: function () {
+                            this.$('.o_loading').remove();
+                        }
+                    });
+
+                    // Vue personnalisée pour les analyses
+                    var SalesAnalyticsFormView = FormView.extend({
+                        config: _.extend({}, FormView.prototype.config, {
+                            Controller: SalesAnalyticsFormController,
+                        }),
+                    });
+
+                    viewRegistry.add('sales_analytics_form', SalesAnalyticsFormView);
+
+                    return {
+                        SalesAnalyticsFormController: SalesAnalyticsFormController,
+                        SalesAnalyticsFormView: SalesAnalyticsFormView,
+                    };
+                });
+
+                // Utilitaires pour les graphiques
+                odoo.define('sales_analytics.charts', function (require) {
+                    "use strict";
+
+                    return {
+                        // Fonction pour créer des graphiques responsifs
+                        createResponsiveChart: function(container, data, options) {
+                            // Logique de création de graphiques
+                            // Intégration avec Plotly.js ou Chart.js
+                        },
+
+                        // Fonction pour animer les transitions
+                        animateChart: function(chart, newData) {
+                            // Logique d'animation
+                        },
+
+                        // Fonction pour exporter les graphiques
+                        exportChart: function(chart, format, filename) {
+                            // Logique d'export
+                        }
+                    };
+                });
+            </script>
+        </xpath>
+    </template>
+
+    <!-- ========================================================================= -->
+    <!-- SÉCURITÉ ET PERMISSIONS -->
+    <!-- ========================================================================= -->
+
+    <!-- Groupe d'accès -->
+    <record id="group_sales_analytics_user" model="res.groups">
+        <field name="name">Utilisateur Analyse des Ventes</field>
+        <field name="category_id" ref="base.module_category_sales_management"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_sales_analytics_manager" model="res.groups">
+        <field name="name">Manager Analyse des Ventes</field>
+        <field name="category_id" ref="base.module_category_sales_management"/>
+        <field name="implied_ids" eval="[(4, ref('group_sales_analytics_user'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root'))]"/>
+    </record>
+
+    <!-- Règles d'accès -->
+    <record id="access_sales_analytics_user" model="ir.model.access">
+        <field name="name">access_sales_analytics_user</field>
+        <field name="model_id" ref="model_sales_analytics"/>
+        <field name="group_id" ref="group_sales_analytics_user"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="access_sales_analytics_manager" model="ir.model.access">
+        <field name="name">access_sales_analytics_manager</field>
+        <field name="model_id" ref="model_sales_analytics"/>
+        <field name="group_id" ref="group_sales_analytics_manager"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="access_sales_analytics_config_wizard_user" model="ir.model.access">
+        <field name="name">access_sales_analytics_config_wizard_user</field>
+        <field name="model_id" ref="model_sales_analytics_config_wizard"/>
+        <field name="group_id" ref="group_sales_analytics_user"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="access_sales_analytics_report_user" model="ir.model.access">
+        <field name="name">access_sales_analytics_report_user</field>
+        <field name="model_id" ref="model_sales_analytics_report"/>
+        <field name="group_id" ref="group_sales_analytics_user"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Règles d'enregistrement pour la sécurité des données -->
+    <record id="rule_sales_analytics_user" model="ir.rule">
+        <field name="name">Sales Analytics: User Access</field>
+        <field name="model_id" ref="model_sales_analytics"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_sales_analytics_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_sales_analytics_manager" model="ir.rule">
+        <field name="name">Sales Analytics: Manager Access</field>
+        <field name="model_id" ref="model_sales_analytics"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_sales_analytics_manager'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+</odoo>
